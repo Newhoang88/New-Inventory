@@ -704,18 +704,24 @@ function confirmBox(title,msg,yes){$('cTitle').textContent=title;$('cMsg').textC
 $('toFc').addEventListener('click',e=>{if(S&&!$('vQuiz').hidden&&S.qs.some(q=>q.answered)&&!confirm('Rời bài ôn đang làm dở để sang Flashcard?'))e.preventDefault()});
 
 /* ================= khởi động ================= */
+const cardsFrom=t=>{const m=t.match(/<script id="cards" type="application\/json">([\s\S]*?)<\/script>/);if(!m)return null;const a=JSON.parse(m[1]);return Array.isArray(a)&&a.length?a:null};
+const getText=async(url,opt)=>{const r=await fetch(url,opt);if(!r.ok)throw new Error(r.status);return r.text()};
 async function load(){
- try{
-  const r=await fetch('../index.html',{cache:'no-cache'});const t=await r.text();
-  const m=t.match(/<script id="cards" type="application\/json">([\s\S]*?)<\/script>/);
-  B=JSON.parse(m[1]);
- }catch(e){$('vSetup').innerHTML='<div class="loading">Chưa tải được bộ từ của app Flashcard. Bạn kiểm tra mạng rồi tải lại trang nhé.</div>';return}
+ // 1) Bộ từ mới nhất từ trang Flashcard; thêm ?t= để không lấy nhầm bản cũ do bộ nhớ đệm giữ
+ // 2) Nếu không được: bộ từ đóng gói sẵn on-tap/words.json; 3) mất mạng: bản đã lưu trên máy
+ const fresh=getText('../index.html?t='+Date.now(),{cache:'no-store'}).then(cardsFrom).catch(()=>null);
+ const pack=getText('words.json?v=5',{cache:'no-cache'}).then(t=>{const a=JSON.parse(t);return Array.isArray(a)&&a.length?a:null}).catch(()=>null);
+ let a=await fresh;
+ if(!a)a=await pack;
+ if(!a&&self.caches){try{for(const u of ['words.json','../index.html','../']){const h=await caches.match(u,{ignoreSearch:true});if(h){const t=await h.text();a=u.endsWith('.json')?JSON.parse(t):cardsFrom(t);if(a&&a.length)break;a=null}}}catch(e){a=null}}
+ if(!a){$('vSetup').innerHTML='<div class="loading">Chưa tải được bộ từ. Bạn kiểm tra mạng rồi tải lại trang nhé.</div>';return}
+ B=a;
  renderSetup();
  try{navigator.storage?.persist?.()}catch(e){}
 }
 addEventListener('storage',e=>{if(e.key&&e.key.startsWith('fcTA.')&&!$('vSetup').hidden)renderSetup()});
 addEventListener('pageshow',e=>{if(e.persisted&&!$('vSetup').hidden&&B.length)renderSetup()});
-if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){addEventListener('load',()=>navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{}))}
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){addEventListener('load',()=>navigator.serviceWorker.register('../sw.js',{scope:'../'}).then(r=>r.update()).catch(()=>{}))}
 load();
 window.__ot={BUILD,buildSession,ALL:()=>ALL,start,cfg,splitPy,buildHomo,checkType};
 }
