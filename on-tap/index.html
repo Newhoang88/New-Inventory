@@ -202,14 +202,15 @@ header h1::before{content:"❄ ";opacity:.9}
 <script>
 {
 /* ================= dữ liệu chung với app Flashcard ================= */
-const TABS=[
+const TOPICS=[
  {k:'coban',n:'Từ cơ bản'},{k:'dienrac',n:'Điện rác'},{k:'kythuat',n:'Kỹ thuật'},{k:'xaydung',n:'Xây dựng'},
- {k:'hcns',n:'Hành chính – Nhân sự'},{k:'ketoan',n:'Kế toán'},{k:'kinhte',n:'Kinh tế'},{k:'dichhoinghi',n:'Dịch hội nghị'},
- {k:'cuatoi',n:'Từ của tôi',own:1},
+ {k:'hcns',n:'Hành chính – Nhân sự'},{k:'ketoan',n:'Kế toán'},{k:'kinhte',n:'Kinh tế'},{k:'dichhoinghi',n:'Dịch hội nghị'}];
+const MIXES=[
  {k:'mix_vp',n:'Hỗn hợp văn phòng',mix:['ketoan','hcns']},
  {k:'mix_cn',n:'Hỗn hợp chuyên ngành',mix:['dienrac','kythuat','xaydung']},
  {k:'mix_all',n:'Đa vũ trụ',mix:'*'}];
-const BASE=TABS.filter(t=>!t.mix);
+const MINE_ALL={k:'mix_mine',n:'Tất cả bộ của tôi',mix:'mine'};
+let SETS=[],OPT={},SETK=new Set(),TABS=TOPICS.concat(MIXES),BASE=TOPICS.slice();
 const LV={1:['🌍','Trái Đất'],2:['☀️','Hệ Mặt Trời'],3:['🌌','Vũ Trụ']};
 const DAY=864e5;
 const $=i=>document.getElementById(i);
@@ -251,11 +252,22 @@ function rebuild(){
  const out=[];
  for(const c of B){const o=W[c.id];if(o&&o.del)continue;out.push(o&&o.f?Object.assign({},c,o.f,{id:c.id,b:1}):Object.assign({b:1},c))}
  for(const id in W){if(id[0]==='u'&&W[id]&&!W[id].del&&W[id].f)out.push(Object.assign({},W[id].f,{id}))}
- ALL=out.filter(c=>c&&c.zh&&c.t&&c.t.length);BYID={};
+ ALL=out.filter(c=>c&&c.zh&&Array.isArray(c.t)&&(c.en||c.vi));BYID={};
  for(const c of ALL){c.ex=Array.isArray(c.ex)?c.ex:['','','',''];BYID[c.id]=c;prep(c)}
+ // bộ từ riêng tạo bên Flashcard
+ const a=jget('fcTA.sets',null);SETS=Array.isArray(a)?a.filter(x=>x&&x.k&&x.n):[];
+ if(!SETS.length)SETS=[{k:'cuatoi',n:'Từ của tôi'}];
+ OPT=Object.assign({mine:false},jget('fcTA.opt',{})||{});SETK=new Set(SETS.map(x=>x.k));
+ BASE=TOPICS.concat(SETS.map(x=>({k:x.k,n:x.n,own:1})));
+ const has=k=>ALL.some(c=>c.t.includes(k));
+ const own=SETS.filter(x=>x.k!=='cuatoi'||has(x.k)||OPT.mine&&SETS.length===1).map(x=>({k:x.k,n:x.n,own:1}));
+ const nMine=SETS.filter(x=>has(x.k)).length;
+ TABS=OPT.mine?own.concat(nMine>1||!own.length?[MINE_ALL]:[]):TOPICS.concat(own,MIXES,nMine>1?[MINE_ALL]:[]);
+ if(!TABS.some(t=>t.k===cfg.tab))cfg.tab=(OPT.mine?(TABS.find(t=>has(t.k))||TABS[0]):TABS.find(t=>t.k==='mix_all')).k;
 }
-function tabOf(k){return TABS.find(t=>t.k===k)||TABS[TABS.length-1]}
-function inTab(c,t){if(t.mix==='*')return true;if(t.mix)return t.mix.some(k=>c.t.includes(k));return c.t.includes(t.k)}
+function tabOf(k){return TABS.find(t=>t.k===k)||BASE.find(t=>t.k===k)||(k===MINE_ALL.k?MINE_ALL:MIXES.find(t=>t.k===k))||TABS[TABS.length-1]}
+const isMine=c=>!c.b||c.t.some(k=>SETK.has(k));
+function inTab(c,t){if(t.mix==='*')return true;if(t.mix==='mine')return isMine(c);if(t.mix)return t.mix.some(k=>c.t.includes(k));return c.t.includes(t.k)}
 const fcRec=id=>{const a=FCS.zh[id],b=FCS.en[id];return {reps:(a?.[3]||0)+(b?.[3]||0),lapses:(a?.[4]||0)+(b?.[4]||0)}};
 const learned=c=>fcRec(c.id).reps>0||(ST[c.id]?.n>0);
 function weakness(id){const s=ST[id],f=fcRec(id);let w=f.lapses*1.2;if(s){w+=s.bad*2-s.ok*.7-(s.str||0);if(s.lo===0)w+=3}return w}
@@ -274,16 +286,16 @@ const zvars=c=>String(c.zh).split('/').map(s=>s.trim()).filter(Boolean);
 const z1=c=>zvars(c)[0]||'';
 const pyvars=c=>String(c.py||'').split('/').map(s=>s.trim()).filter(Boolean);
 const py1=c=>pyvars(c)[0]||'';
-const en1=c=>String(c.en).split(';')[0].trim();
-const vi1=c=>String(c.vi).trim();
+const en1=c=>String(c.en||'').split(';')[0].trim();
+const vi1=c=>String(c.vi||c.en||'').trim();
 function enAlts(en){const out=new Set();for(const part of String(en).split(/[;\/]/)){const inP=[...part.matchAll(/\(([^)]*)\)/g)].map(m=>m[1]);const base=part.replace(/\([^)]*\)/g,' ');[base,part.replace(/[()]/g,' '),...inP].forEach(x=>{const n=normEn(x);if(n)out.add(n)})}return [...out]}
 const near=(a,b)=>{const d=lev(a,b);return d===0||(b.length>=5&&d<=1)||(b.length>=10&&d<=2)};
 function prep(c){
  c._H=new Set([...zvars(c).join('')].filter(isHan));
  c._P=normPy(py1(c));
- c._V=new Set(normVi(c.vi).split(' ').filter(w=>w.length>=2));
- c._VN=normVi(String(c.vi).replace(/\([^)]*\)/g,''));
- c._E=enAlts(c.en);
+ c._V=new Set(normVi(vi1(c)).split(' ').filter(w=>w.length>=2));
+ c._VN=normVi(vi1(c).replace(/\([^)]*\)/g,''));
+ c._E=enAlts(c.en||'');
  c._Z=new Set(zvars(c).map(z=>z.replace(/\s/g,'')));
 }
 // hai từ có thể cùng là đáp án đúng (đồng nghĩa, trùng chữ) thì không cho làm phương án nhiễu
@@ -489,6 +501,7 @@ function weightedPick(pool,n){
 const capN=(n,len)=>Math.min(n,len*4);
 function spread(qs){const out=[],rest=qs.slice();while(rest.length){const prev=out.length?out[out.length-1].c.id:null,cnt={};rest.forEach(q=>cnt[q.c.id]=(cnt[q.c.id]||0)+1);
   let b=-1;for(let i=0;i<rest.length;i++){if(rest[i].c.id===prev)continue;if(b<0||cnt[rest[i].c.id]>cnt[rest[b].c.id])b=i}out.push(rest.splice(b<0?0:b,1)[0])}return out}
+const NEED_EN=new Set(['en_zh','zh_en','vi_en','gap_en']);
 function buildSession(pool,n,types){
  n=capN(n,pool.length);
  const tg=weightedPick(pool,n);const qs=[];
@@ -499,9 +512,9 @@ function buildSession(pool,n,types){
    const t=order[oi%order.length];oi++;if(oi%order.length===0)order=shuffle(types);
    if(t==='match'){const set=[c,...tg.filter(x=>x!==c&&!usedMatch.has(x.id))];const uniq=[];for(const x of set){if(!uniq.some(u=>same(u,x)))uniq.push(x);if(uniq.length>=5)break}
     if(uniq.length<4&&pool.length>=4){for(const x of shuffle(pool)){if(!uniq.some(u=>same(u,x)))uniq.push(x);if(uniq.length>=5)break}}
-    if(uniq.length>=3){uniq.forEach(x=>usedMatch.add(x.id));const right=Math.random()<.7?'vi':'en';q={type:'match',c,kind:'match',ask:`Ghép chữ Hán với ${right==='vi'?'nghĩa tiếng Việt':'tiếng Anh'}: chạm một ô bên trái rồi một ô bên phải`,prompt:'',cards:uniq,right,L:shuffle(uniq.map(x=>x.id)),R:shuffle(uniq.map(x=>x.id)),doneIds:new Set(),bad:{},others:[]}}
+    if(uniq.length>=3){uniq.forEach(x=>usedMatch.add(x.id));const right=Math.random()<.7||uniq.some(x=>!en1(x))?'vi':'en';q={type:'match',c,kind:'match',ask:`Ghép chữ Hán với ${right==='vi'?'nghĩa tiếng Việt':'tiếng Anh'}: chạm một ô bên trái rồi một ô bên phải`,prompt:'',cards:uniq,right,L:shuffle(uniq.map(x=>x.id)),R:shuffle(uniq.map(x=>x.id)),doneIds:new Set(),bad:{},others:[]}}
     continue}
-   try{q=BUILD[t](c)}catch(e){q=null}
+   try{q=NEED_EN.has(t)&&!en1(c)||t==='vi_en'&&!c.vi?null:BUILD[t](c)}catch(e){q=null}
   }
   if(q)qs.push(q);
  }
@@ -669,8 +682,8 @@ function renderSetup(){
  if(!LS.get('cfg',null)&&!anyLearned)cfg.src='all';
  const cnt={learned:L.length,weak:Wk.length,all:all.length};
  const today=HIST.filter(h=>dayKey(h.at)===dayKey(Date.now()));const tn=today.reduce((a,h)=>a+h.n,0),to=today.reduce((a,h)=>a+h.ok,0);
- let tabs='';let sep=false;const hasOwn=ALL.some(c=>c.t.includes('cuatoi'));
- for(const t of TABS){if(t.own&&!hasOwn)continue;if(t.mix&&!sep){tabs+='<span class="sep" aria-hidden="true"></span>';sep=true}tabs+=`<button type="button" class="${t.mix?'mix ':''}${t.k===cfg.tab?'on':''}" data-t="${t.k}">${esc(t.n)}</button>`}
+ let tabs='';let sep=false;
+ for(const t of TABS){if(t.mix&&!sep){tabs+='<span class="sep" aria-hidden="true"></span>';sep=true}tabs+=`<button type="button" class="${t.mix?'mix ':''}${t.k===cfg.tab?'on':''}" data-t="${t.k}">${esc(t.n)}</button>`}
  const groups=[...new Set(TYPES.map(t=>t.g))];
  const pool=cnt[cfg.src];
  $('vSetup').innerHTML=`
@@ -684,6 +697,7 @@ function renderSetup(){
  ${!anyLearned&&cfg.src==='learned'?`<p class="warn">Trên máy này chưa có từ nào đã học trong app Flashcard. Bạn học vài thẻ bên Flashcard trước, hoặc chọn “Tất cả từ” để ôn theo chủ đề.</p>`:cfg.src==='learned'&&!pool?`<p class="warn">Chủ đề hoặc cấp độ đang chọn chưa có từ nào đã học. Bạn đổi chủ đề, chọn “Tất cả từ”, hoặc học thêm bên Flashcard.</p>`:''}
  ${cfg.src==='weak'&&!pool?`<p class="warn">Chưa có từ hay sai trong lựa chọn này. Làm vài bài ôn, các từ bạn trả lời sai sẽ hiện ở đây.</p>`:''}
  <div class="tgrp">Chủ đề</div><nav class="tabs" id="tabs" aria-label="Chủ đề">${tabs}</nav>
+ <p class="info">${OPT.mine?'Đang chỉ hiện bộ từ của bạn. Bật tắt ở app Flashcard, mục <a href="../">📚 Bộ của tôi</a>.':ALL.some(isMine)?'Bộ từ riêng của bạn nằm cuối danh sách chủ đề. Tạo thêm bộ ở app Flashcard, mục <a href="../">📚 Bộ của tôi</a>.':'Muốn ôn bộ từ của riêng mình? Tạo bộ ở app Flashcard, mục <a href="../">📚 Bộ của tôi</a>.'}</p>
  <div class="tgrp">Cấp độ</div><div class="chips" id="lvs"><button type="button" data-l="0" class="${!cfg.lv?'on':''}">Tất cả</button>${[1,2,3].map(l=>`<button type="button" data-l="${l}" class="${cfg.lv==l?'on':''}">${LV[l][0]} ${LV[l][1]}</button>`).join('')}</div>
  </div>
  <div class="box"><h2>2. Số câu</h2><div class="chips" id="ns">${[10,20,30,50].map(n=>`<button type="button" data-n="${n}" class="${cfg.n==n?'on':''}">${n} câu</button>`).join('')}</div></div>
