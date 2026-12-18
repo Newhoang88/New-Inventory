@@ -123,21 +123,42 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
 /* Giao diện Noel */
-html.noel{--bg:light-dark(#fbf5ee,#0e1720);--card:light-dark(#fffdf9,#16212c);--ink:light-dark(#2a1a17,#f1ebe4);--mute:light-dark(#7a6560,#b3a9a0);--line:light-dark(#ecdccf,#2c3a47);--head:light-dark(#b3242f,#6e1219);--g:light-dark(#1f6b3f,#5cc98a);--gsoft:light-dark(#e3f1e6,#1d3427);--gold:light-dark(#c8901a,#e8b84a)}
-html.noel body{background:var(--bg) radial-gradient(circle at 20% 0,light-dark(#fff,#1a2633) 0,transparent 55%) no-repeat}
-html.noel header{position:relative;padding-bottom:14px}
-html.noel header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:16px;background:radial-gradient(circle at 12px 9px,#f6c945 4px,transparent 5px) 0 0/72px 16px repeat-x,radial-gradient(circle at 36px 9px,#3fbf6a 4px,transparent 5px) 0 0/72px 16px repeat-x,radial-gradient(circle at 60px 9px,#5aa7ff 4px,transparent 5px) 0 0/72px 16px repeat-x,linear-gradient(#0d3b22,#0d3b22) 0 3px/100% 2px no-repeat}
+html.noel{--bg:#8f1a22;--head:#5e0d14;--g:#c62828;--gsoft:#fde3e3;--line:#ecd3cf;--gold:#ffd24a;--pine:#1e7a3c}
+html.noel body{background:linear-gradient(180deg,#a3212b 0%,#7d121a 60%,#5e0d14 100%) fixed;color:#fff}
+html.noel header{position:relative;padding-bottom:16px;background:var(--head)}
+html.noel header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:18px;background:radial-gradient(circle at 12px 10px,#ffd24a 5px,transparent 6px) 0 0/72px 18px repeat-x,radial-gradient(circle at 36px 10px,#3fd06e 5px,transparent 6px) 0 0/72px 18px repeat-x,radial-gradient(circle at 60px 10px,#6ab8ff 5px,transparent 6px) 0 0/72px 18px repeat-x,linear-gradient(#0d3b22,#0d3b22) 0 3px/100% 2px no-repeat}
 html.noel header h1::before{content:"🎄 "}
-html.noel #card{border:1px solid var(--line);box-shadow:0 4px 18px rgba(120,30,30,.10);overflow:hidden}
-html.noel #card::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:repeating-linear-gradient(135deg,#c62d38 0 10px,#fff 10px 20px,#1f7a47 20px 30px,#fff 30px 40px)}
-html.noel .tabs button[aria-pressed=true],html.noel .tabs button.on{box-shadow:inset 0 -3px 0 var(--gold)}
-#bNoel[aria-pressed=true]{background:rgba(255,255,255,.28)}
+html.noel header button{background:rgba(255,255,255,.16)}
+html.noel .tabs button{color:#fff;border-color:rgba(255,255,255,.45);background:rgba(255,255,255,.08)}
+html.noel .tabs button.on{background:#fff;border-color:#fff;color:#b3202b;box-shadow:inset 0 -3px 0 var(--gold)}
+html.noel .tabs .sep{background:rgba(255,255,255,.4)}
+html.noel .chips button,html.noel .lv,html.noel .modes button,html.noel #card,html.noel .inrow input{color:#2a1414}
+html.noel .chips button.on{background:#fff4d1;border-color:var(--gold);color:#9b1c25}
+html.noel .lv.on{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold)}
+html.noel .bar{background:#f1d9d6}
+html.noel .bar i{background:linear-gradient(90deg,#c62828,#e5484d)}
+html.noel .where,html.noel .stats,html.noel .hint,html.noel .sync{color:#ffe9e6}
+html.noel .where b{color:var(--gold)}
+html.noel .stats b{color:#fff}
+html.noel .res.ok{color:#b8f5c8}html.noel .res.no{color:var(--gold)}
+html.noel .py{color:var(--pine)}
+html.noel .inrow button{background:var(--pine)}
+html.noel .grade button.sug{box-shadow:0 0 0 3px #fff}
+html.noel #card{border:3px solid #fff;box-shadow:0 8px 28px rgba(0,0,0,.28);overflow:hidden}
+html.noel #card::before{content:"";position:absolute;left:0;right:0;top:0;height:8px;background:repeating-linear-gradient(135deg,#c62d38 0 10px,#fff 10px 20px,#1f7a47 20px 30px,#fff 30px 40px)}
+html.noel dialog,html.noel dialog *{color:var(--ink)}
+html.noel dialog .pri,html.noel dialog .dang{color:#fff}
+#bNoel[aria-pressed=true]{background:rgba(255,255,255,.3)}
 #snow{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;display:none}
 html.noel #snow{display:block}
-#snow i{position:absolute;top:-12px;color:light-dark(#b9cde0,#fff);opacity:.75;font-style:normal;animation:fall linear infinite}
-@keyframes fall{to{transform:translate3d(var(--dx,20px),105vh,0) rotate(200deg)}}
+#snow i{position:absolute;top:-24px;color:#fff;opacity:.9;font-style:normal;text-shadow:0 0 4px rgba(255,255,255,.6);animation:fall linear infinite}
+#snow svg{position:absolute;bottom:0;width:clamp(90px,16vw,210px);height:auto;filter:drop-shadow(0 4px 8px rgba(0,0,0,.3))}
+#snow .tl{left:max(4px,calc(50% - 560px))}#snow .tr{right:max(4px,calc(50% - 560px))}
+#snow .ground{position:absolute;left:0;right:0;bottom:0;height:22px;background:#fff;border-radius:50% 50% 0 0/18px 18px 0 0;opacity:.95}
+@media(max-width:900px){#snow svg{opacity:.55;width:90px}}
+@keyframes fall{to{transform:translate3d(var(--dx,20px),110vh,0) rotate(200deg)}}
 html.noel main{position:relative;z-index:1}
-@media(prefers-reduced-motion:reduce){#snow{display:none!important}}
+@media(prefers-reduced-motion:reduce){#snow i{animation:none;display:none}}
 </style>
 </head>
 <body>
@@ -794,7 +815,7 @@ const K='fcTA.noel',root=document.documentElement,b=document.getElementById('bNo
 let saved=null;try{saved=JSON.parse(localStorage.getItem(K))}catch(e){}
 const d=new Date(),m=d.getMonth()+1,season=m===12||(m===1&&d.getDate()<=6);
 let on=saved===null?season:!!saved,made=false;
-function flakes(){if(made)return;made=true;const n=window.innerWidth<600?14:24;let h='';for(let i=0;i<n;i++){const sz=8+Math.random()*10,dur=9+Math.random()*10;h+=`<i style="left:${(Math.random()*100).toFixed(1)}%;font-size:${sz.toFixed(0)}px;animation-duration:${dur.toFixed(1)}s;animation-delay:-${(Math.random()*dur).toFixed(1)}s;--dx:${(Math.random()*60-30).toFixed(0)}px">❄</i>`}sn.innerHTML=h}
+function flakes(){if(made)return;made=true;const n=window.innerWidth<600?26:44;let h='<svg class="tl" viewBox="0 0 120 170" aria-hidden="true"><polygon points="60,6 64,18 77,18 66,26 70,38 60,30 50,38 54,26 43,18 56,18" fill="#ffd24a"/><polygon points="60,28 92,78 28,78" fill="#1e7a3c"/><polygon points="60,58 104,118 16,118" fill="#1b6e36"/><polygon points="60,92 116,156 4,156" fill="#176230"/><rect x="52" y="156" width="16" height="14" fill="#6b3b1f"/><circle cx="48" cy="70" r="4" fill="#e53935"/><circle cx="72" cy="104" r="4.5" fill="#ffd24a"/><circle cx="40" cy="110" r="4.5" fill="#42a5f5"/><circle cx="84" cy="140" r="5" fill="#e53935"/><circle cx="30" cy="146" r="5" fill="#ffd24a"/><circle cx="62" cy="134" r="4.5" fill="#fff"/><circle cx="66" cy="64" r="3.5" fill="#fff"/></svg><svg class="tr" viewBox="0 0 120 170" aria-hidden="true"><polygon points="60,6 64,18 77,18 66,26 70,38 60,30 50,38 54,26 43,18 56,18" fill="#ffd24a"/><polygon points="60,28 92,78 28,78" fill="#1e7a3c"/><polygon points="60,58 104,118 16,118" fill="#1b6e36"/><polygon points="60,92 116,156 4,156" fill="#176230"/><rect x="52" y="156" width="16" height="14" fill="#6b3b1f"/><circle cx="48" cy="70" r="4" fill="#e53935"/><circle cx="72" cy="104" r="4.5" fill="#ffd24a"/><circle cx="40" cy="110" r="4.5" fill="#42a5f5"/><circle cx="84" cy="140" r="5" fill="#e53935"/><circle cx="30" cy="146" r="5" fill="#ffd24a"/><circle cx="62" cy="134" r="4.5" fill="#fff"/><circle cx="66" cy="64" r="3.5" fill="#fff"/></svg><div class="ground"></div>';for(let i=0;i<n;i++){const sz=10+Math.random()*14,dur=7+Math.random()*9;h+=`<i style="left:${(Math.random()*100).toFixed(1)}%;font-size:${sz.toFixed(0)}px;animation-duration:${dur.toFixed(1)}s;animation-delay:-${(Math.random()*dur).toFixed(1)}s;--dx:${(Math.random()*80-40).toFixed(0)}px">❄</i>`}sn.innerHTML=h}
 function apply(){root.classList.toggle('noel',on);b.setAttribute('aria-pressed',on);b.textContent=on?'🎄 Noel':'🎄 Bật Noel';if(on)flakes()}
 b.addEventListener('click',()=>{on=!on;try{localStorage.setItem(K,JSON.stringify(on))}catch(e){}apply()});
 apply();
