@@ -459,7 +459,11 @@ function weightedPick(pool,n){
  while(out.length<n&&pool.length)out.push(...shuffle(pool).slice(0,n-out.length));
  return shuffle(out);
 }
+const capN=(n,len)=>Math.min(n,len*4);
+function spread(qs){const out=[],rest=qs.slice();while(rest.length){const prev=out.length?out[out.length-1].c.id:null,cnt={};rest.forEach(q=>cnt[q.c.id]=(cnt[q.c.id]||0)+1);
+  let b=-1;for(let i=0;i<rest.length;i++){if(rest[i].c.id===prev)continue;if(b<0||cnt[rest[i].c.id]>cnt[rest[b].c.id])b=i}out.push(rest.splice(b<0?0:b,1)[0])}return out}
 function buildSession(pool,n,types){
+ n=capN(n,pool.length);
  const tg=weightedPick(pool,n);const qs=[];
  let order=shuffle(types);let oi=0;const usedMatch=new Set();
  for(let i=0;i<tg.length&&qs.length<n;i++){
@@ -474,7 +478,7 @@ function buildSession(pool,n,types){
   }
   if(q)qs.push(q);
  }
- return qs;
+ return spread(qs);
 }
 function start(ids,label){
  rebuild();HOMO=null;
@@ -659,7 +663,7 @@ function renderSetup(){
  <div><button type="button" class="lnk" id="tAll">Chọn tất cả</button> <button type="button" class="lnk" id="tNone">Bỏ chọn hết</button></div>
  ${groups.map(g=>`<div class="tgrp">${esc(g)}</div><div class="types">${TYPES.filter(t=>t.g===g).map(t=>`<button type="button" data-k="${t.k}" aria-pressed="${cfg.types.includes(t.k)}" class="${cfg.types.includes(t.k)?'on':''}">${esc(t.n)}</button>`).join('')}</div>`).join('')}
  </div>
- <button type="button" class="go" id="bGo" ${pool&&cfg.types.length?'':'disabled'}>Bắt đầu ôn ${cfg.n} câu ›</button>
+ <button type="button" class="go" id="bGo" ${pool&&cfg.types.length?'':'disabled'}>Bắt đầu ôn ${pool?capN(cfg.n,pool):cfg.n} câu ›</button>
  <p class="info" style="text-align:center">Bài ôn ưu tiên từ bạn hay sai và lâu chưa ôn. Kết quả lưu trên trình duyệt của máy này.</p>`;
  $('tabs').querySelector('.on')?.scrollIntoView({block:'nearest',inline:'nearest'});
  LS.set('cfg',cfg);
