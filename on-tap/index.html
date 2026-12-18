@@ -122,6 +122,7 @@ main{max-width:760px;margin:auto;padding:10px 16px 40px;position:relative;z-inde
 .res{font-weight:700;font-size:18px;margin:4px 0 8px}
 .res.ok{color:var(--grn)}.res.no{color:var(--red)}
 .res small{display:block;font-weight:500;font-size:15px;color:var(--ink)}
+.res .ovr{display:block;margin-top:8px;min-height:40px;padding:6px 14px;border-radius:10px;border:1px solid var(--line,#cfe3d3);background:#fff;color:var(--grn);font-weight:600;font-size:14px;cursor:pointer}
 .wd{background:var(--field);border-radius:12px;padding:10px 12px;margin:8px 0}
 .wd .h{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
 .wd .h .zh{font-size:24px;font-weight:600}
@@ -523,11 +524,11 @@ function renderQ(){
 function finishQ(ok,extra=''){
  const q=S.qs[S.i];if(q.answered)return;q.answered=true;q.ok=ok;
  if(ok)S.ok++;else S.wrong.set(q.c.id,(S.wrong.get(q.c.id)||0)+1);
- if(q.kind!=='match')rec(q.c.id,ok);
+ if(q.kind!=='match'){q.prevSt=ST[q.c.id]?{...ST[q.c.id]}:null;rec(q.c.id,ok)}
  $('qSc').innerHTML=`Đúng <b>${S.ok}</b>`;$('qBar').style.width=((S.i+1)*100/S.qs.length)+'%';
  const last=S.i===S.qs.length-1;
  const words=q.kind==='match'?q.cards.map(x=>wordHtml(x,false)).join(''):wordHtml(q.c);
- $('fb').innerHTML=`<div class="res ${ok?'ok':'no'}">${ok?pick(['✓ Chính xác!','✓ Đúng rồi!','✓ Giỏi lắm!','✓ Tuyệt!']):'✗ Chưa đúng'}${extra?`<small>${extra}</small>`:''}</div>${words}${othersHtml(q)}
+ $('fb').innerHTML=`<div class="res ${ok?'ok':'no'}" id="fbRes">${ok?pick(['✓ Chính xác!','✓ Đúng rồi!','✓ Giỏi lắm!','✓ Tuyệt!']):'✗ Chưa đúng'}${extra?`<small>${extra}</small>`:''}${!ok&&q.kind==='type'&&q.typed?'<button type="button" class="ovr" id="bOvr">Mình gõ đúng ý rồi, tính là đúng</button>':''}</div>${words}${othersHtml(q)}
  <div class="qacts">${q.kind!=='match'?`<button type="button" data-sayw>🔊 Nghe từ</button>${q.c.ex?.[0]?'<button type="button" data-saye>🔊 Nghe câu ví dụ</button>':''}`:''}</div>
  <button type="button" class="next" id="bNext">${last?'Xem kết quả ›':'Câu tiếp ›'}</button>`;
  $('fb').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'nearest'});
@@ -541,6 +542,9 @@ $('qcard').addEventListener('click',e=>{
  if(e.target.closest('[data-sayw]')){say(z1(q.c),'zh');return}
  if(e.target.closest('[data-saye]')){say(q.c.ex[0],'zh');return}
  if(e.target.id==='bNext'){next();return}
+ if(e.target.id==='bOvr'&&q.answered&&!q.ok){q.ok=true;S.ok++;const k=q.c.id,w=(S.wrong.get(k)||1)-1;if(w>0)S.wrong.set(k,w);else S.wrong.delete(k);
+  if(q.prevSt)ST[k]=q.prevSt;else delete ST[k];rec(k,true);$('qSc').innerHTML=`Đúng <b>${S.ok}</b>`;
+  $('fbRes').className='res ok';$('fbRes').innerHTML='✓ Đã tính là đúng';return}
  if(q.answered)return;
  const ob=e.target.closest('[data-i]');
  if(ob&&q.kind==='mc'){answerMc(+ob.dataset.i);return}
@@ -580,13 +584,18 @@ function answerTf(v){const q=S.qs[S.i];const ok=v===q.truth;
 function checkType(c,raw,dir){
  raw=raw.trim();if(!raw)return false;
  if(dir==='en'){const n=normEn(raw);if(c._E.some(a=>near(n,a)))return true;const v=normVi(raw);
-  return v.length>=2&&String(c.vi).split(/[;\/,]/).some(x=>{const y=normVi(x.replace(/\([^)]*\)/g,''));return y&&(y===v||(y.length>=6&&lev(v,y)<=1))})}
+  if(v.length<2)return false;
+  if(String(c.vi).split(/[;\/,]/).some(x=>{const y=normVi(x.replace(/\([^)]*\)/g,''));return y&&(y===v||(y.length>=6&&lev(v,y)<=1))}))return true;
+  /* chấm theo từ khóa: mọi từ bạn gõ đều có trong nghĩa và đủ ý chính */
+  const M=normVi(c.vi).split(' ').filter(Boolean),K=(c._VN||'').split(' ').filter(Boolean).length||M.length,u=v.split(' ').filter(Boolean);
+  const inM=w=>M.includes(w)||(w.length>=4&&M.some(m=>m.length>=4&&lev(w,m)<=1));
+  return u.every(inM)&&u.length>=Math.min(2,K)&&u.length>=Math.ceil(K*0.4)}
  const hz=raw.replace(/[\s,，。.、]/g,'');
  if(/[\u4e00-\u9fff]/.test(hz))return zvars(c).some(z=>z.replace(/[\s,，。.、…]/g,'')===hz);
  const p=normPy(raw);if(!p)return false;return pyvars(c).some(x=>normPy(x)===p);
 }
 function answerType(give){const q=S.qs[S.i];const v=$('tIn').value;if(!give&&!v.trim()){toast('Bạn gõ đáp án rồi bấm Kiểm tra nhé.');return}
- const ok=!give&&checkType(q.c,v,q.dir);$('tIn').disabled=true;$('fType').querySelector('button').disabled=true;$('tGive').disabled=true;
+ const ok=!give&&checkType(q.c,v,q.dir);q.typed=!give;$('tIn').disabled=true;$('fType').querySelector('button').disabled=true;$('tGive').disabled=true;
  finishQ(ok,give?'Đáp án ở dưới, lần sau em hỏi lại từ này.':ok?`Bạn gõ: ${esc(v)}`:`Bạn gõ: ${esc(v)}`)}
 document.addEventListener('keydown',e=>{
  if($('vQuiz').hidden||!S||document.querySelector('dialog[open]'))return;const q=S.qs[S.i];
@@ -703,7 +712,7 @@ addEventListener('storage',e=>{if(e.key&&e.key.startsWith('fcTA.')&&!$('vSetup')
 addEventListener('pageshow',e=>{if(e.persisted&&!$('vSetup').hidden&&B.length)renderSetup()});
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){addEventListener('load',()=>navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{}))}
 load();
-window.__ot={BUILD,buildSession,ALL:()=>ALL,start,cfg,splitPy,buildHomo};
+window.__ot={BUILD,buildSession,ALL:()=>ALL,start,cfg,splitPy,buildHomo,checkType};
 }
 </script>
 </body>
