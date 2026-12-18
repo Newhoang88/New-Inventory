@@ -121,14 +121,33 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .loading{text-align:center;color:var(--mute);padding:60px 0}
 @media(max-width:480px){.grade{grid-template-columns:repeat(2,minmax(0,1fr))}.lv b{font-size:13px}.lv span{font-size:12px}header h1{font-size:18px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Giao diện Noel */
+html.noel{--bg:light-dark(#fbf5ee,#0e1720);--card:light-dark(#fffdf9,#16212c);--ink:light-dark(#2a1a17,#f1ebe4);--mute:light-dark(#7a6560,#b3a9a0);--line:light-dark(#ecdccf,#2c3a47);--head:light-dark(#b3242f,#6e1219);--g:light-dark(#1f6b3f,#5cc98a);--gsoft:light-dark(#e3f1e6,#1d3427);--gold:light-dark(#c8901a,#e8b84a)}
+html.noel body{background:var(--bg) radial-gradient(circle at 20% 0,light-dark(#fff,#1a2633) 0,transparent 55%) no-repeat}
+html.noel header{position:relative;padding-bottom:14px}
+html.noel header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:16px;background:radial-gradient(circle at 12px 9px,#f6c945 4px,transparent 5px) 0 0/72px 16px repeat-x,radial-gradient(circle at 36px 9px,#3fbf6a 4px,transparent 5px) 0 0/72px 16px repeat-x,radial-gradient(circle at 60px 9px,#5aa7ff 4px,transparent 5px) 0 0/72px 16px repeat-x,linear-gradient(#0d3b22,#0d3b22) 0 3px/100% 2px no-repeat}
+html.noel header h1::before{content:"🎄 "}
+html.noel #card{border:1px solid var(--line);box-shadow:0 4px 18px rgba(120,30,30,.10);overflow:hidden}
+html.noel #card::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:repeating-linear-gradient(135deg,#c62d38 0 10px,#fff 10px 20px,#1f7a47 20px 30px,#fff 30px 40px)}
+html.noel .tabs button[aria-pressed=true],html.noel .tabs button.on{box-shadow:inset 0 -3px 0 var(--gold)}
+#bNoel[aria-pressed=true]{background:rgba(255,255,255,.28)}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;display:none}
+html.noel #snow{display:block}
+#snow i{position:absolute;top:-12px;color:light-dark(#b9cde0,#fff);opacity:.75;font-style:normal;animation:fall linear infinite}
+@keyframes fall{to{transform:translate3d(var(--dx,20px),105vh,0) rotate(200deg)}}
+html.noel main{position:relative;z-index:1}
+@media(prefers-reduced-motion:reduce){#snow{display:none!important}}
 </style>
 </head>
 <body>
+<div id="snow" aria-hidden="true"></div>
 <header><div class="hin">
 <h1>Flashcard Trung – Anh<small>Từ vựng chuyên ngành, có pinyin, phiên âm và nghĩa Việt</small></h1>
 <button id="bAdd" type="button">＋ Thêm từ</button>
 <button id="bList" type="button">Danh sách</button>
 <button id="bExp" type="button">Xuất</button>
+<button id="bNoel" type="button" aria-pressed="false" title="Bật/tắt giao diện Noel">🎄 Noel</button>
 <span id="sndSlot" style="display:none;width:40px;height:40px;flex:none"></span>
 </div></header>
 <nav class="tabs" id="tabs" aria-label="Chủ đề"></nav>
@@ -767,6 +786,18 @@ async function start(data){
 }
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+<script>
+{
+const K='fcTA.noel',root=document.documentElement,b=document.getElementById('bNoel'),sn=document.getElementById('snow');
+let saved=null;try{saved=JSON.parse(localStorage.getItem(K))}catch(e){}
+const d=new Date(),m=d.getMonth()+1,season=m===12||(m===1&&d.getDate()<=6);
+let on=saved===null?season:!!saved,made=false;
+function flakes(){if(made)return;made=true;const n=window.innerWidth<600?14:24;let h='';for(let i=0;i<n;i++){const sz=8+Math.random()*10,dur=9+Math.random()*10;h+=`<i style="left:${(Math.random()*100).toFixed(1)}%;font-size:${sz.toFixed(0)}px;animation-duration:${dur.toFixed(1)}s;animation-delay:-${(Math.random()*dur).toFixed(1)}s;--dx:${(Math.random()*60-30).toFixed(0)}px">❄</i>`}sn.innerHTML=h}
+function apply(){root.classList.toggle('noel',on);b.setAttribute('aria-pressed',on);b.textContent=on?'🎄 Noel':'🎄 Bật Noel';if(on)flakes()}
+b.addEventListener('click',()=>{on=!on;try{localStorage.setItem(K,JSON.stringify(on))}catch(e){}apply()});
+apply();
 }
 </script>
 </body>
