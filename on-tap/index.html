@@ -112,6 +112,13 @@ main{max-width:760px;margin:auto;padding:10px 16px 40px;position:relative;z-inde
 .tok{min-height:44px;padding:0 12px;background:var(--card);border:1.5px solid var(--line);font-size:19px;border-radius:10px}
 .tok.en{font-size:16px}
 .tok.used{display:none}
+.tok.zh{flex-direction:column;gap:0;line-height:1.15;padding:4px 12px}
+.tpy{display:block;font-size:12px;font-weight:400;color:var(--mute);line-height:1.2;font-family:inherit}
+.mt button.zh{flex-direction:column;gap:2px}
+.mt button.zh .tpy{font-size:13px}
+.loading .help{margin:10px auto 0;font-size:15px;line-height:1.5;max-width:460px}
+.loading kbd{display:inline-block;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:0 6px;font:600 13px/1.6 inherit;background:var(--card)}
+.loading .reload{margin-top:12px;background:var(--g);color:#fff;font-weight:600;min-width:160px}
 .mt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .mt .col{display:grid;gap:8px;align-content:start}
 .mt button{min-height:54px;background:var(--field);border:1.5px solid var(--line);font-size:15px;line-height:1.3;padding:6px 8px}
@@ -339,6 +346,26 @@ function splitPy(py,k){
  const seg=go(0,k);if(!seg)return null;
  return seg.map(([i,j])=>[s.slice(i,j),tone.slice(i,j).find(t=>t)||5]);
 }
+// tách pinyin có dấu thành đúng k âm tiết, giữ dấu thanh: ['chū','zī',...]
+function pySyl(py,k){
+ const o=[],b=[],wd=[];let w=0;
+ for(const ch of String(py).normalize('NFC')){
+  if(MARK[ch]){const x=MARK[ch][0].toLowerCase();o.push(ch.toLowerCase());b.push(x==='ü'?'v':x);wd.push(w)}
+  else if(ch==='ü'||ch==='Ü'){o.push('ü');b.push('v');wd.push(w)}
+  else{const d=deacc(ch).toLowerCase();if(/^[a-z]$/.test(d)){o.push(ch.toLowerCase());b.push(d);wd.push(w)}else w++}
+ }
+ const s=b.join(''),L=s.length,memo=new Map();
+ function go(i,r){if(i===L)return r===0?[]:null;if(r===0)return null;const key=i+','+r;if(memo.has(key))return memo.get(key);
+  let res=null;for(let j=Math.min(L,i+6);j>i&&!res;j--){if(SYL.has(s.slice(i,j))){const rest=go(j,r-1);if(rest)res=[[i,j]].concat(rest)}}
+  memo.set(key,res);return res}
+ const seg=go(0,k);return seg?seg.map(([i,j])=>({p:o.slice(i,j).join(''),w:wd[i]})):null;
+}
+// pinyin cho từng mảnh câu tiếng Trung (null nếu không khớp được), giữ cách tách chữ như câu gốc
+function tokPy(toks,py){
+ const n=toks.map(t=>[...t].filter(isHan).length),k=n.reduce((a,x)=>a+x,0);if(!k||!py)return null;
+ const sy=pySyl(py,k);if(!sy)return null;let p=0;
+ return n.map(x=>{const part=sy.slice(p,p+x);p+=x;return part.map((y,i)=>(i&&y.w!==part[i-1].w?' ':'')+y.p).join('')})
+}
 let HOMO=null; // âm tiết không dấu -> Map(chữ -> {tone, ví dụ id})
 function buildHomo(){
  HOMO=new Map();
@@ -406,7 +433,7 @@ const BUILD={
   if(ex[0]&&window.Intl&&Intl.Segmenter&&Math.random()<.7)r=zhTokens(ex[0],findIn(ex[0],zvars(c))?.[1]);
   if(!r&&ex[2])r=enTokens(ex[2]);
   if(!r)return null;
-  return {type:'order',c,kind:'order',ask:'Chạm các mảnh theo đúng thứ tự để tạo câu',prompt:'',toks:r.toks,end:r.end,lang:r.lang,bank:shuffleDiff(r.toks),picked:[],others:[]}},
+  return {type:'order',c,kind:'order',ask:'Chạm các mảnh theo đúng thứ tự để tạo câu',prompt:'',toks:r.toks,end:r.end,lang:r.lang,tpy:r.lang==='zh'?tokPy(r.toks,ex[1]):null,bank:shuffleDiff(r.toks),picked:[],others:[]}},
  confuse(c){const zv=Math.random()<.5;
   if(zv){const d=distract(c,3,z1,{conf:true});if(d.length<3||confScore(c,d[0])<3)return null;
    return mc('confuse',c,'Từ nào đúng với nghĩa này? (các từ dễ nhầm)',`<div class="pv">${esc(vi1(c))}</div><div class="sub">${esc(en1(c))}</div>`,z1(c),asOpts(d,z1),v=>`<span class="zh">${esc(v)}</span>`,{two:true,big:true})}
@@ -515,9 +542,9 @@ function renderQ(){
  else if(q.kind==='type'){h+=`<form class="inrow" id="fType" autocomplete="off"><input id="tIn" type="text" placeholder="${esc(q.ph)}" aria-label="Đáp án" autocapitalize="off" spellcheck="false"><button type="submit">Kiểm tra</button></form><div class="qacts"><button type="button" id="tGive">Không nhớ, xem đáp án</button></div>`}
  else if(q.kind==='order'){const c=q.c;
   const hint=q.lang==='zh'?(c.ex[3]||c.ex[2]):(c.ex[3]||'');
-  h+=`<div class="prompt"><div class="sub" style="font-size:16px">Nghĩa: ${esc(hint)}</div></div><div class="ord-ans" id="oAns" aria-label="Câu bạn ghép"></div><div class="ord-bank" id="oBank">${q.bank.map(i=>`<button type="button" class="tok ${q.lang==='en'?'en':'zh'}" data-k="${i}">${esc(q.toks[i])}</button>`).join('')}</div><div class="qacts"><button type="button" id="oClr">Xóa ghép lại</button><button type="button" class="pri" id="oChk" style="color:#fff">Kiểm tra</button></div>`}
+  h+=`<div class="prompt"><div class="sub" style="font-size:16px">Nghĩa: ${esc(hint)}</div></div><div class="ord-ans" id="oAns" aria-label="Câu bạn ghép"></div><div class="ord-bank" id="oBank">${q.bank.map(i=>`<button type="button" class="tok ${q.lang==='en'?'en':'zh'}" data-k="${i}">${esc(q.toks[i])}${tpyH(q,i)}</button>`).join('')}</div><div class="qacts"><button type="button" id="oClr">Xóa ghép lại</button><button type="button" class="pri" id="oChk" style="color:#fff">Kiểm tra</button></div>`}
  else if(q.kind==='match'){const lab=x=>q.right==='vi'?esc(vi1(x)):esc(en1(x));
-  h+=`<div class="mt"><div class="col">${q.L.map(id=>`<button type="button" class="zh" data-l="${id}">${esc(z1(BYID[id]))}</button>`).join('')}</div><div class="col">${q.R.map(id=>`<button type="button" data-r="${id}">${lab(BYID[id])}</button>`).join('')}</div></div>`}
+  h+=`<div class="mt"><div class="col">${q.L.map(id=>`<button type="button" class="zh" data-l="${id}">${esc(z1(BYID[id]))}<small class="tpy">${esc(py1(BYID[id]))}</small></button>`).join('')}</div><div class="col">${q.R.map(id=>`<button type="button" data-r="${id}">${lab(BYID[id])}</button>`).join('')}</div></div>`}
  if(q.say&&q.kind!=='match'&&q.type!=='listen')h+=`<div class="qacts"><button type="button" data-say="n">🔊 Nghe tiếng Trung</button></div>`;
  h+=`<div id="fb"></div>`;
  if(q.kind==='mc'||q.kind==='tf')h+=`<div class="kb" id="kbh">Máy tính: bấm phím số để chọn, Enter để sang câu tiếp</div>`;
@@ -578,7 +605,8 @@ $('qcard').addEventListener('click',e=>{
   }
  }
 });
-function drawOrd(q){$('oAns').innerHTML=q.picked.map((k,p)=>`<button type="button" class="tok ${q.lang==='en'?'en':'zh'}" data-p="${p}">${esc(q.toks[k])}</button>`).join('')}
+const tpyH=(q,i)=>q.tpy&&q.tpy[i]?`<small class="tpy">${esc(q.tpy[i])}</small>`:'';
+function drawOrd(q){$('oAns').innerHTML=q.picked.map((k,p)=>`<button type="button" class="tok ${q.lang==='en'?'en':'zh'}" data-p="${p}">${esc(q.toks[k])}${tpyH(q,k)}</button>`).join('')}
 $('qcard').addEventListener('submit',e=>{if(e.target.id==='fType'){e.preventDefault();answerType(false)}});
 function answerMc(i){const q=S.qs[S.i];const o=q.opts[i];
  $('qcard').querySelectorAll('.opt').forEach((b,j)=>{const x=q.opts[j];b.disabled=true;if(x.ok)b.classList.add('ok');else if(j===i)b.classList.add('no');else b.classList.add('dim')});
@@ -704,18 +732,29 @@ function confirmBox(title,msg,yes){$('cTitle').textContent=title;$('cMsg').textC
 $('toFc').addEventListener('click',e=>{if(S&&!$('vQuiz').hidden&&S.qs.some(q=>q.answered)&&!confirm('Rời bài ôn đang làm dở để sang Flashcard?'))e.preventDefault()});
 
 /* ================= khởi động ================= */
+async function hardReload(){
+ try{if(self.caches)for(const k of await caches.keys())await caches.delete(k)}catch(e){}
+ try{const r=await navigator.serviceWorker?.getRegistration('../');await r?.update()}catch(e){}
+ location.replace(location.pathname+'?r='+Date.now());
+}
+const cardsFrom=t=>{const m=t.match(/<script id="cards" type="application\/json">([\s\S]*?)<\/script>/);if(!m)return null;const a=JSON.parse(m[1]);return Array.isArray(a)&&a.length?a:null};
+const getText=async(url,opt)=>{const r=await fetch(url,opt);if(!r.ok)throw new Error(r.status);return r.text()};
 async function load(){
- try{
-  const r=await fetch('../index.html',{cache:'no-cache'});const t=await r.text();
-  const m=t.match(/<script id="cards" type="application\/json">([\s\S]*?)<\/script>/);
-  B=JSON.parse(m[1]);
- }catch(e){$('vSetup').innerHTML='<div class="loading">Chưa tải được bộ từ của app Flashcard. Bạn kiểm tra mạng rồi tải lại trang nhé.</div>';return}
+ // 1) Bộ từ mới nhất từ trang Flashcard; thêm ?t= để không lấy nhầm bản cũ do bộ nhớ đệm giữ
+ // 2) Nếu không được: bộ từ đóng gói sẵn on-tap/words.json; 3) mất mạng: bản đã lưu trên máy
+ const fresh=getText('../index.html?t='+Date.now(),{cache:'no-store'}).then(cardsFrom).catch(()=>null);
+ const pack=getText('words.json?v=5',{cache:'no-cache'}).then(t=>{const a=JSON.parse(t);return Array.isArray(a)&&a.length?a:null}).catch(()=>null);
+ let a=await fresh;
+ if(!a)a=await pack;
+ if(!a&&self.caches){try{for(const u of ['words.json','../index.html','../']){const h=await caches.match(u,{ignoreSearch:true});if(h){const t=await h.text();a=u.endsWith('.json')?JSON.parse(t):cardsFrom(t);if(a&&a.length)break;a=null}}}catch(e){a=null}}
+ if(!a){$('vSetup').innerHTML='<div class="loading">Chưa tải được bộ từ.<div class="help">Bấm nút dưới đây, hoặc nhấn <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd> (máy Mac: <kbd>Cmd</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd>). Trên điện thoại: kéo trang xuống để tải lại.</div><button type="button" class="reload" id="bReload">↻ Tải lại</button></div>';$('bReload').onclick=hardReload;return}
+ B=a;
  renderSetup();
  try{navigator.storage?.persist?.()}catch(e){}
 }
 addEventListener('storage',e=>{if(e.key&&e.key.startsWith('fcTA.')&&!$('vSetup').hidden)renderSetup()});
 addEventListener('pageshow',e=>{if(e.persisted&&!$('vSetup').hidden&&B.length)renderSetup()});
-if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){addEventListener('load',()=>navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{}))}
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){addEventListener('load',()=>navigator.serviceWorker.register('../sw.js',{scope:'../'}).then(r=>r.update()).catch(()=>{}))}
 load();
 window.__ot={BUILD,buildSession,ALL:()=>ALL,start,cfg,splitPy,buildHomo,checkType};
 }
